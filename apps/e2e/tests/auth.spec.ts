@@ -1,4 +1,13 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/test";
+
+async function expectSignedIn(page: Page, email: string): Promise<void> {
+	await expect(page).toHaveURL("/");
+	const sessionResponse = await page.request.get("/api/auth/get-session");
+	expect(sessionResponse.ok()).toBeTruthy();
+	const session = await sessionResponse.json();
+	expect(session?.user?.email).toBe(email);
+}
 
 test.describe("Authentication - UI-AUTH Test Cases", () => {
 	test("[UI-AUTH-01] Auth Form Render", async ({ authPage }) => {
@@ -46,7 +55,7 @@ test.describe("Authentication - UI-AUTH Test Cases", () => {
 	test("[UI-AUTH-03] Auth input Validation", async ({ authPage }) => {
 		await test.step("Authenticate with invalid e-mail", async () => {
 			await authPage.goto({ initialMode: "signin" });
-			await authPage.signIn("invalidEmail", "shortPassword");
+			await authPage.signIn("invalidEmail", "validPassword123");
 			await expect(authPage.emailInput).toHaveJSProperty(
 				"validity.valid",
 				false,
@@ -82,26 +91,14 @@ test.describe("Authentication - UI-AUTH Test Cases", () => {
 		await test.step("Sign up with valid credentials and assert redirection", async () => {
 			await authPage.goto({ initialMode: "signup" });
 			await authPage.signUp(testUser.name, email, password);
-			await expect(authPage.page).toHaveURL("/");
-			const sessionResponse = await authPage.page.request.get(
-				"/api/auth/get-session",
-			);
-			expect(sessionResponse.ok()).toBeTruthy();
-			const session = await sessionResponse.json();
-			expect(session?.user?.email).toBe(email);
+			await expectSignedIn(authPage.page, email);
 		});
 
 		await test.step("Sign out, submit registered credentials and assert log-in", async () => {
 			await authPage.page.context().clearCookies();
 			await authPage.goto({ initialMode: "signin" });
 			await authPage.signIn(email, password);
-			await expect(authPage.page).toHaveURL("/");
-			const sessionResponse = await authPage.page.request.get(
-				"/api/auth/get-session",
-			);
-			expect(sessionResponse.ok()).toBeTruthy();
-			const session = await sessionResponse.json();
-			expect(session?.user?.email).toBe(email);
+			await expectSignedIn(authPage.page, email);
 		});
 	});
 

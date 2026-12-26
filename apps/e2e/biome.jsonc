@@ -1,6 +1,8 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.3.15/schema.json",
 	"extends": "//",
+	// Playwright fixtures require `async ({}, use)` and `void` worker fixtures.
+	// These rules are off package-wide: do not add inline `biome-ignore` comments for them.
 	"linter": {
 		"rules": {
 			"correctness": {
